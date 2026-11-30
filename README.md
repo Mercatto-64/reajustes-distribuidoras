@@ -6,7 +6,7 @@ Página pública com os reajustes da TUSD e da TE (A4 verde) de todas as distrib
 
 O site de dados abertos da ANEEL não responde a conexões de fora do Brasil, e os servidores do GitHub ficam fora. Por isso:
 
-1. **Toda segunda às 7h**, a *ponte* (`ponte/ponte.ps1`, agendada no Windows de um computador no Brasil) baixa os dados públicos da ANEEL e do IBGE e envia para a pasta `dados/`. Ela não lê nenhuma pasta da empresa; só baixa dados públicos e envia ao GitHub com uma chave que só altera este repositório.
+1. **Uma vez por semana**, a *ponte* (`ponte/ponte.ps1`, agendada no Windows de um computador no Brasil, dias úteis às 10h, sem janela) baixa os dados públicos da ANEEL e do IBGE e envia para a pasta `dados/`. Normalmente isso acontece na segunda; se a segunda falhar, ela tenta de novo nos dias seguintes até conseguir. Ela não lê nenhuma pasta da empresa; só baixa dados públicos e envia ao GitHub com uma chave que só altera este repositório.
 2. Assim que os dados chegam, o GitHub monta a página (`gerar.ps1`) e publica.
 3. **Toda terça**, o GitHub confere se chegaram dados novos. Se a ponte não enviou, a conferência falha e o GitHub manda um e-mail. A página antiga continua no ar.
 
@@ -36,7 +36,7 @@ Se a ANEEL incluir uma distribuidora nova, ela entra sozinha com a sigla da ANEE
 
 ## Para atualizar na hora
 
-- **Com dados novos:** no computador da ponte, rode `ponte.ps1` (ou, no Agendador de Tarefas do Windows, clique com o botão direito em *Reajustes - ponte ANEEL* → Executar).
+- **Com dados novos:** no computador da ponte, rode `ponte.ps1 -Forcar` (sem `-Forcar` ela não envia de novo se já enviou nesta semana).
 - **Só remontar a página** (depois de mudar o visual ou um nome): aba **Actions** → **Atualizar página** → **Run workflow**. Salvar qualquer arquivo aqui também remonta.
 
 ## Se der erro

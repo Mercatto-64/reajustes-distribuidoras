@@ -13,13 +13,18 @@
   Ela NÃO lê nenhuma pasta da Mercatto e não abre nenhuma porta: só faz downloads públicos
   e um envio para o GitHub, usando uma chave que só pode alterar este repositório.
 
+  Agendamento: dias úteis às 10h. Envia uma vez por semana: se já enviou nesta semana
+  (segunda a domingo), sai sem fazer nada. Assim, se a segunda falhar, a terça corrige.
+
   Uso:
-    .\ponte.ps1             # baixa e envia
+    .\ponte.ps1             # baixa e envia (se ainda não enviou nesta semana)
+    .\ponte.ps1 -Forcar     # envia mesmo que já tenha enviado nesta semana
     .\ponte.ps1 -SemEnviar  # só baixa e filtra (para testar), grava em .\trabalho\dados
   A chave fica em chave.txt, criptografada pelo Windows para o usuário que rodou guardar_chave.ps1.
 #>
 param(
     [switch]$SemEnviar,
+    [switch]$Forcar,
     [string]$Repo = 'Mercatto-64/reajustes-distribuidoras',
     [int]$AnosHistorico = 10,
     [hashtable]$Extras = @{}   # arquivos a mais no mesmo commit: @{ 'caminho/no/repo' = 'C:\arquivo\local' }
@@ -51,6 +56,13 @@ function Tentar([scriptblock]$acao, [string]$oque) {
             Start-Sleep -Seconds 120
         }
     }
+}
+
+$arqUltimo = Join-Path $aqui 'ultimo_envio.txt'
+$segundaDestaSemana = (Get-Date).Date.AddDays(-(((Get-Date).DayOfWeek.value__ + 6) % 7))
+if (-not $Forcar -and -not $SemEnviar -and (Test-Path -LiteralPath $arqUltimo)) {
+    $ultimo = [datetime]::ParseExact((Get-Content -LiteralPath $arqUltimo -Raw).Trim(), 'yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)
+    if ($ultimo -ge $segundaDestaSemana) { Registrar "Já enviado nesta semana ($($ultimo.ToString('dd/MM HH:mm'))); nada a fazer."; exit 0 }
 }
 
 try {
@@ -115,6 +127,7 @@ try {
     $arvore = Api POST 'git/trees' @{ base_tree = $arvoreBase; tree = $itens }
     $commit = Api POST 'git/commits' @{ message = ('Dados ANEEL e IPCA de {0:dd/MM/yyyy}' -f (Get-Date)); tree = $arvore.sha; parents = @($pai) }
     Api PATCH 'git/refs/heads/main' @{ sha = $commit.sha } | Out-Null
+    [IO.File]::WriteAllText($arqUltimo, (Get-Date).ToString('yyyy-MM-dd HH:mm'), $utf8)
     Registrar "Enviado ao GitHub (commit $($commit.sha.Substring(0, 7))). A página é republicada em poucos minutos."
 }
 catch {
